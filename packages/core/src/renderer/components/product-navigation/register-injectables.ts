@@ -7,9 +7,8 @@
  */
 
 import applyPendingProductNavigationNamespaceInjectable from "./apply-pending-namespace.injectable";
-import productNavigationSidebarItemInjectable from "./sidebar-item.injectable";
-import productNavigationSidebarItemsComputedInjectable from "./sidebar-items-computed.injectable";
-import productNavigationSidebarItemsRegistratorInjectable from "./sidebar-items-registrator.injectable";
+import navigateToProductTargetInjectable from "./navigate-to-product-target.injectable";
+import productNavigationRouteComponentInjectable from "./product-navigation-route-component.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
@@ -20,17 +19,12 @@ export function registerInjectables(di: DiContainerForInjection): void {
     /* Ignore duplicate registration */
   }
   try {
-    di.register(productNavigationSidebarItemInjectable);
+    di.register(navigateToProductTargetInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
   try {
-    di.register(productNavigationSidebarItemsComputedInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(productNavigationSidebarItemsRegistratorInjectable);
+    di.register(productNavigationRouteComponentInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

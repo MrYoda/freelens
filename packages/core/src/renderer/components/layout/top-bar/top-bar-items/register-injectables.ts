@@ -10,6 +10,7 @@ import { registerInjectables as registerContextMenuInjectables } from "./context
 import { registerInjectables as registerNavigationToBackInjectables } from "./navigation-to-back/register-injectables";
 import { registerInjectables as registerNavigationToForwardInjectables } from "./navigation-to-forward/register-injectables";
 import { registerInjectables as registerNavigationToHomeInjectables } from "./navigation-to-home/register-injectables";
+import { registerInjectables as registerNavigationToProductsInjectables } from "./navigation-to-products/register-injectables";
 import topBarItemsOnLeftSideInjectable from "./top-bar-items-on-left-side.injectable";
 import topBarItemsOnRightSideInjectable from "./top-bar-items-on-right-side.injectable";
 import { registerInjectables as registerWindowControlsInjectables } from "./window-controls/register-injectables";
@@ -44,6 +45,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerNavigationToHomeInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerNavigationToProductsInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }

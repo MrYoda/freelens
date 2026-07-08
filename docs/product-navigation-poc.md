@@ -18,9 +18,9 @@ The PoC should add this product-centric navigation without replacing the existin
 
 Freelens already has several useful primitives for this feature:
 
-- **Cluster-first frame**: the cluster frame renders the current cluster header and the existing sidebar, so a product navigator can be added as a supplemental entry point inside that frame.
+- **Top-level routes**: app-level navigation can expose product navigation before a user chooses a cluster, while cluster routes remain the execution surface for Kubernetes resources.
 - **Namespace filter**: namespaced resource pages already react to selected namespaces. Selecting a component target can reuse the namespace filter instead of inventing another scoping mechanism.
-- **Sidebar hierarchy**: sidebar items can contain children and can be pinned as favorites. This supports progressive disclosure and avoids adding a new global navigation mode.
+- **Hierarchical pages**: a dedicated Products page can render product/service/component trees without forcing the user to enter an arbitrary cluster first.
 - **Routing**: cluster routes can be opened through the existing frontend route system, so cross-cluster component targets can navigate to the target cluster and then apply a namespace selection.
 - **User preferences storage**: app preferences already persist JSON-compatible user settings, which is enough for a PoC hierarchy source.
 
@@ -34,9 +34,7 @@ Freelens already has several useful primitives for this feature:
 
 ### Proposed UI pattern
 
-Add a **Products** supplemental navigation section to the cluster sidebar, near Favorites and before Kubernetes resource groups.
-
-The section should be collapsed by default unless it has a small hierarchy. It should use four levels:
+Add a **Products** entry to the top-level application navigation next to the existing global navigation controls. It opens a dedicated Products page before any cluster is selected. The page uses four levels:
 
 ```text
 Products
@@ -48,12 +46,12 @@ Products
 
 Interaction rules:
 
-- Product, service, and component nodes expand/collapse.
+- Product, service, and component nodes are grouped hierarchically.
 - A component node shows a compact summary such as `3 targets`.
 - A target leaf is actionable:
   - If the target is in the active cluster, select the target namespace and keep the current Kubernetes page.
   - If the target is in another cluster, navigate to that cluster view and select the target namespace after the target frame is active.
-- The existing sidebar remains visible and functional. Product navigation is therefore an overlay on top of the current cluster-first model, not a replacement.
+- After a target is selected, Freelens opens the target cluster view and applies the component namespace, so the existing cluster sidebar and resource pages remain the execution surface.
 - Later iterations can add badges for health, deployment version, and drift once the hierarchy is generated from Git repositories and scripts.
 
 ## PoC data model
@@ -124,16 +122,17 @@ The namespace intentionally lives on the component because the product requireme
 
 ## Implementation plan
 
-### Iteration 1: sidebar PoC
+### Iteration 1: top-level Products navigation PoC
 
 1. Add `productNavigation` to user preference descriptors with a default empty product list.
-2. Add a computed renderer injectable that converts preferences into sidebar item declarations or dynamically registered sidebar items.
-3. Add a top-level `Products` sidebar item with product/service/component/target children.
+2. Add a top-level Products route and navigation action.
+3. Add a Products page with product/service/component/target children.
 4. Add target click behavior:
-   - inject active cluster entity,
+   - resolve a Kubernetes cluster from `clusterId` or `clusterName`,
    - inject `navigateToClusterView`,
-   - inject selected namespace storage or namespace store,
-   - select the component namespace when the active cluster matches the target.
+   - store a one-shot pending namespace selection,
+   - navigate to the resolved cluster entity id so cluster activation happens normally,
+   - select the component namespace when the target cluster frame starts.
 5. Keep the data source read-only in the UI for PoC; users can edit the JSON settings file directly or through a later settings panel.
 
 ### Iteration 2: settings editor
@@ -172,9 +171,8 @@ This design keeps Kubernetes-native pages and namespace filtering as the executi
 
 ## Iteration 1 implementation notes
 
-The first implementation adds a JSON-backed `productNavigation` user preference and renders it as a supplemental `Products` tree in the existing cluster sidebar.
-Target leaf clicks select the component namespace immediately when the target cluster is active.
-When the target points to another cluster, the click stores a one-shot pending namespace selection in `localStorage`, navigates to that cluster, and applies the namespace selection when the target cluster frame starts.
+The first implementation adds a JSON-backed `productNavigation` user preference, a top-level Products route, and a Products button in the application top bar.
+Target leaf clicks resolve the configured target to a Kubernetes catalog entity, store a one-shot pending namespace selection in `localStorage`, navigate to that cluster, and apply the namespace selection when the target cluster frame starts.
 
 ## Iteration 2 implementation notes
 
