@@ -64,6 +64,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
         state.terminalCopyOnSelect = descriptors.terminalCopyOnSelect.fromStore(preferences.terminalCopyOnSelect);
         state.terminalTheme = descriptors.terminalTheme.fromStore(preferences.terminalTheme);
         state.clusterPageMenuOrder = descriptors.clusterPageMenuOrder.fromStore(preferences.clusterPageMenuOrder);
+        state.productNavigation = descriptors.productNavigation.fromStore(preferences.productNavigation);
       }),
       toJSON: () =>
         toJS({
@@ -94,6 +95,7 @@ const userPreferencesPersistentStorageInjectable = getInjectable({
             terminalCopyOnSelect: descriptors.terminalCopyOnSelect.toStore(state.terminalCopyOnSelect),
             terminalTheme: descriptors.terminalTheme.toStore(state.terminalTheme),
             clusterPageMenuOrder: descriptors.clusterPageMenuOrder.toStore(state.clusterPageMenuOrder),
+            productNavigation: descriptors.productNavigation.toStore(state.productNavigation),
           },
         }),
     });

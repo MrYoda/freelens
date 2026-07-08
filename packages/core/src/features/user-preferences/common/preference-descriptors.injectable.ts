@@ -16,6 +16,7 @@ import {
   defaultExtensionRegistryUrlLocation,
   defaultLogViewerPreferences,
   defaultPackageMirror,
+  normalizeProductNavigationPreferences,
   defaultTerminalConfig,
   getPreferenceDescriptor,
   packageMirrors,
@@ -29,6 +30,7 @@ import type {
   KubeconfigSyncEntry,
   KubeconfigSyncValue,
   LogViewerPreferences,
+  ProductNavigationPreferences,
   TerminalConfig,
 } from "./preferences-helpers";
 
@@ -193,6 +195,10 @@ const userPreferenceDescriptorsInjectable = getInjectable({
       clusterPageMenuOrder: getPreferenceDescriptor<ClusterPageMenuOrder | undefined>({
         fromStore: (val) => val,
         toStore: (val) => val,
+      }),
+      productNavigation: getPreferenceDescriptor<Partial<ProductNavigationPreferences>, ProductNavigationPreferences>({
+        fromStore: normalizeProductNavigationPreferences,
+        toStore: (val) => (val.products.length > 0 ? val : undefined),
       }),
     } as const;
   },

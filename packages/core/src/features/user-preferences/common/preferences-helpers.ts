@@ -66,6 +66,57 @@ export interface PreferenceDescription<T, R = T> {
 
 export const getPreferenceDescriptor = <T, R = T>(desc: PreferenceDescription<T, R>) => desc;
 
+export interface ProductNavigationPreferences {
+  products: ProductNavigationProduct[];
+}
+
+export interface ProductNavigationProduct {
+  id: string;
+  name: string;
+  services: ProductNavigationService[];
+}
+
+export interface ProductNavigationService {
+  id: string;
+  name: string;
+  components: ProductNavigationComponent[];
+}
+
+export interface ProductNavigationComponent {
+  id: string;
+  name: string;
+  namespace: string;
+  targets: ProductNavigationTarget[];
+}
+
+export interface ProductNavigationTarget {
+  clusterId: string;
+  clusterName?: string;
+}
+
+export const defaultProductNavigationPreferences: ProductNavigationPreferences = {
+  products: [],
+};
+
+export const normalizeProductNavigationPreferences = (
+  value: Partial<ProductNavigationPreferences> | undefined,
+): ProductNavigationPreferences => ({
+  ...defaultProductNavigationPreferences,
+  products:
+    value?.products?.map((product) => ({
+      ...product,
+      services:
+        product.services?.map((service) => ({
+          ...service,
+          components:
+            service.components?.map((component) => ({
+              ...component,
+              targets: component.targets ?? [],
+            })) ?? [],
+        })) ?? [],
+    })) ?? defaultProductNavigationPreferences.products,
+});
+
 export interface DownloadMirror {
   url: string;
   label: string;
