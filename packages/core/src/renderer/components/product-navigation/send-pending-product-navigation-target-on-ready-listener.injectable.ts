@@ -4,11 +4,11 @@
  */
 
 import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
-import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
 import {
   productNavigationTargetChannel,
   productNavigationTargetReadyChannel,
-} from "./product-navigation-target-channel";
+} from "../../../common/product-navigation/target-channel";
+import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
 
 const sendPendingProductNavigationTargetOnReadyListenerInjectable = getMessageChannelListenerInjectable({

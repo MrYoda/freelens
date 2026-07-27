@@ -6,9 +6,9 @@
 import { onLoadOfApplicationInjectionToken } from "@freelensapp/application";
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
+import { productNavigationTargetReadyChannel } from "../../../common/product-navigation/target-channel";
 import hostedClusterIdInjectable from "../../cluster-frame-context/hosted-cluster-id.injectable";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
-import { productNavigationTargetReadyChannel } from "./product-navigation-target-channel";
 
 const productNavigationTargetReadyInjectable = getInjectable({
   id: "product-navigation-target-ready",

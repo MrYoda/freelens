@@ -4,9 +4,9 @@
  */
 
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
+import { productNavigationTargetChannel } from "../../../common/product-navigation/target-channel";
 import { getDiForUnitTesting } from "../../getDiForUnitTesting";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
-import { productNavigationTargetChannel } from "./product-navigation-target-channel";
 import sendPendingProductNavigationTargetListenerInjectable from "./send-pending-product-navigation-target-listener.injectable";
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
 

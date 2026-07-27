@@ -5,12 +5,12 @@
 
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import navigateToPodsInjectable from "../../../common/front-end-routing/routes/cluster/workloads/pods/navigate-to-pods.injectable";
+import { productNavigationTargetAppliedChannel } from "../../../common/product-navigation/target-channel";
 import selectedNamespacesStorageInjectable from "../../../features/namespace-filtering/renderer/storage.injectable";
 import hostedClusterIdInjectable from "../../cluster-frame-context/hosted-cluster-id.injectable";
 import { getDiForUnitTesting } from "../../getDiForUnitTesting";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
 import applyProductNavigationTargetListenerInjectable from "./apply-product-navigation-target-listener.injectable";
-import { productNavigationTargetAppliedChannel } from "./product-navigation-target-channel";
 
 const matchingClusterId = "matching-cluster-id";
 const otherClusterId = "other-cluster-id";

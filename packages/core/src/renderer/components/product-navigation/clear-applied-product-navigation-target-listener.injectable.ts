@@ -4,8 +4,8 @@
  */
 
 import { getMessageChannelListenerInjectable } from "@freelensapp/messaging";
+import { productNavigationTargetAppliedChannel } from "../../../common/product-navigation/target-channel";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
-import { productNavigationTargetAppliedChannel } from "./product-navigation-target-channel";
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
 
 const clearAppliedProductNavigationTargetListenerInjectable = getMessageChannelListenerInjectable({

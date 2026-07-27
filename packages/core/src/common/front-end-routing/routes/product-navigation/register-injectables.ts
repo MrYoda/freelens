@@ -12,6 +12,14 @@ import productNavigationRouteInjectable from "./product-navigation-route.injecta
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
-  try { di.register(navigateToProductNavigationInjectable); } catch (e) { /* Ignore duplicate registration */ }
-  try { di.register(productNavigationRouteInjectable); } catch (e) { /* Ignore duplicate registration */ }
+  try {
+    di.register(navigateToProductNavigationInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(productNavigationRouteInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
 }

@@ -5,13 +5,13 @@
 
 import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import navigateToPodsInjectable from "../../../common/front-end-routing/routes/cluster/workloads/pods/navigate-to-pods.injectable";
-import selectedNamespacesStorageInjectable from "../../../features/namespace-filtering/renderer/storage.injectable";
-import hostedClusterIdInjectable from "../../cluster-frame-context/hosted-cluster-id.injectable";
-import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
 import {
   productNavigationTargetAppliedChannel,
   productNavigationTargetChannel,
-} from "./product-navigation-target-channel";
+} from "../../../common/product-navigation/target-channel";
+import selectedNamespacesStorageInjectable from "../../../features/namespace-filtering/renderer/storage.injectable";
+import hostedClusterIdInjectable from "../../cluster-frame-context/hosted-cluster-id.injectable";
+import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
 
 const applyProductNavigationTargetListenerInjectable = getMessageChannelListenerInjectable({
   id: "apply-product-navigation-target",
