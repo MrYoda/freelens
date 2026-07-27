@@ -7,6 +7,7 @@ import { showErrorNotificationInjectable } from "@freelensapp/notifications";
 import { getInjectable } from "@ogre-tools/injectable";
 import { isKubernetesCluster, KubernetesCluster } from "../../../common/catalog-entities/kubernetes-cluster";
 import navigateToClusterViewInjectable from "../../../common/front-end-routing/routes/cluster-view/navigate-to-cluster-view.injectable";
+import { productNavigationDebug } from "../../../common/product-navigation/debug";
 import catalogEntityRegistryInjectable from "../../api/catalog/entity/registry.injectable";
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
 
@@ -51,13 +52,19 @@ const navigateToProductTargetInjectable = getInjectable({
       const clusterId = resolveClusterId(target);
 
       if (!clusterId) {
+        productNavigationDebug("root-renderer", "target-cluster-not-found");
         showErrorNotification(`Cannot find Kubernetes cluster "${target.clusterName ?? target.clusterId}"`);
 
         return;
       }
 
       window.localStorage.setItem(getSelectedProductNavigationNamespaceStorageKey(clusterId), component.namespace);
+      productNavigationDebug("root-renderer", "target-pending-stored", {
+        hasClusterId: Boolean(clusterId),
+        hasNamespace: Boolean(component.namespace),
+      });
       navigateToClusterView(clusterId);
+      productNavigationDebug("root-renderer", "cluster-navigation-requested");
     };
   },
 });

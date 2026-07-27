@@ -4,6 +4,7 @@
  */
 
 import { getMessageChannelListenerInjectable } from "@freelensapp/messaging";
+import { productNavigationDebug } from "../../../common/product-navigation/debug";
 import { productNavigationTargetAppliedChannel } from "../../../common/product-navigation/target-channel";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
@@ -18,6 +19,7 @@ const clearAppliedProductNavigationTargetListenerInjectable = getMessageChannelL
 
     return (clusterId) => {
       window.localStorage.removeItem(getSelectedProductNavigationNamespaceStorageKey(clusterId));
+      productNavigationDebug("root-renderer", "pending-target-cleared");
     };
   },
   causesSideEffects: true,

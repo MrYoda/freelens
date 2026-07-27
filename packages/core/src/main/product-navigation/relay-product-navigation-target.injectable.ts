@@ -5,6 +5,7 @@
 
 import { getMessageChannelListenerInjectable } from "@freelensapp/messaging";
 import { webContents } from "electron";
+import { productNavigationDebug } from "../../common/product-navigation/debug";
 import { productNavigationTargetChannel } from "../../common/product-navigation/target-channel";
 import productNavigationFrameRegistryInjectable from "./product-navigation-frame-registry.injectable";
 
@@ -17,12 +18,30 @@ const relayProductNavigationTargetInjectable = getMessageChannelListenerInjectab
     return (target) => {
       const frameCoordinates = frameRegistry.get(target.clusterId);
 
+      productNavigationDebug("main", "target-received", {
+        hasClusterId: Boolean(target.clusterId),
+        hasNamespace: Boolean(target.namespace),
+        frameRegistered: Boolean(frameCoordinates),
+        registeredFrameCount: frameRegistry.size,
+      });
+
       if (!frameCoordinates) {
+        productNavigationDebug("main", "target-dropped-without-frame");
         return;
       }
 
-      for (const contents of webContents.getAllWebContents()) {
+      const allWebContents = webContents.getAllWebContents();
+      let matchingWebContentsCount = 0;
+      let deliveryCount = 0;
+
+      productNavigationDebug("main", "target-delivery-started", { webContentsCount: allWebContents.length });
+
+      for (const contents of allWebContents) {
         if (contents.isDestroyed() || contents.isCrashed()) {
+          productNavigationDebug("main", "web-contents-skipped", {
+            destroyed: contents.isDestroyed(),
+            crashed: contents.isCrashed(),
+          });
           continue;
         }
 
@@ -31,13 +50,20 @@ const relayProductNavigationTargetInjectable = getMessageChannelListenerInjectab
         );
 
         if (containsTargetFrame) {
+          matchingWebContentsCount += 1;
           contents.sendToFrame(
             [frameCoordinates.processId, frameCoordinates.frameId],
             productNavigationTargetChannel.id,
             target,
           );
+          deliveryCount += 1;
         }
       }
+
+      productNavigationDebug("main", "target-delivery-finished", {
+        matchingWebContentsCount,
+        deliveryCount,
+      });
     };
   },
   causesSideEffects: true,

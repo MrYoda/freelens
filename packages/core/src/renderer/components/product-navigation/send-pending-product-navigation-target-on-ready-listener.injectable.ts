@@ -4,6 +4,7 @@
  */
 
 import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
+import { productNavigationDebug } from "../../../common/product-navigation/debug";
 import {
   productNavigationTargetChannel,
   productNavigationTargetReadyChannel,
@@ -24,8 +25,14 @@ const sendPendingProductNavigationTargetOnReadyListenerInjectable = getMessageCh
     return (clusterId) => {
       const namespace = window.localStorage.getItem(getSelectedProductNavigationNamespaceStorageKey(clusterId));
 
+      productNavigationDebug("root-renderer", "frame-ready-received", {
+        hasClusterId: Boolean(clusterId),
+        hasPendingNamespace: Boolean(namespace),
+      });
+
       if (namespace) {
         sendMessageToChannel(productNavigationTargetChannel, { clusterId, namespace });
+        productNavigationDebug("root-renderer", "pending-target-sent-after-ready");
       }
     };
   },

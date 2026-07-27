@@ -5,6 +5,7 @@
 
 import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { clusterVisibilityChannel } from "../../../common/cluster/visibility-channel";
+import { productNavigationDebug } from "../../../common/product-navigation/debug";
 import { productNavigationTargetChannel } from "../../../common/product-navigation/target-channel";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
@@ -21,6 +22,7 @@ const sendPendingProductNavigationTargetListenerInjectable = getMessageChannelLi
 
     return (clusterId) => {
       if (!clusterId) {
+        productNavigationDebug("root-renderer", "visibility-without-cluster");
         return;
       }
 
@@ -28,6 +30,7 @@ const sendPendingProductNavigationTargetListenerInjectable = getMessageChannelLi
       const namespace = window.localStorage.getItem(storageKey);
 
       if (!namespace) {
+        productNavigationDebug("root-renderer", "visibility-without-pending-target");
         return;
       }
 
@@ -35,6 +38,7 @@ const sendPendingProductNavigationTargetListenerInjectable = getMessageChannelLi
       // message listeners have started. Keep the target pending until the frame
       // acknowledges applying it; the ready handshake will retry this send.
       sendMessageToChannel(productNavigationTargetChannel, { clusterId, namespace });
+      productNavigationDebug("root-renderer", "pending-target-sent-after-visibility");
     };
   },
   causesSideEffects: true,

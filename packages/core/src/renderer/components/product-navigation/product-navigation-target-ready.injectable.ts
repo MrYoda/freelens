@@ -6,6 +6,7 @@
 import { onLoadOfApplicationInjectionToken } from "@freelensapp/application";
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
+import { productNavigationDebug } from "../../../common/product-navigation/debug";
 import { productNavigationTargetReadyChannel } from "../../../common/product-navigation/target-channel";
 import hostedClusterIdInjectable from "../../cluster-frame-context/hosted-cluster-id.injectable";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
@@ -15,6 +16,7 @@ const productNavigationTargetReadyInjectable = getInjectable({
   instantiate: (di) => ({
     run: () => {
       if (!di.inject(currentlyInClusterFrameInjectable)) {
+        productNavigationDebug("root-renderer", "frame-ready-skipped-in-root");
         return;
       }
 
@@ -22,6 +24,7 @@ const productNavigationTargetReadyInjectable = getInjectable({
       const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
 
       sendMessageToChannel(productNavigationTargetReadyChannel, clusterId);
+      productNavigationDebug("cluster-renderer", "frame-ready-sent", { hasClusterId: Boolean(clusterId) });
     },
   }),
   injectionToken: onLoadOfApplicationInjectionToken,

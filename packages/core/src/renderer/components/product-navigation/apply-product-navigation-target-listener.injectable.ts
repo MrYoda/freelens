@@ -5,6 +5,7 @@
 
 import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import navigateToPodsInjectable from "../../../common/front-end-routing/routes/cluster/workloads/pods/navigate-to-pods.injectable";
+import { productNavigationDebug } from "../../../common/product-navigation/debug";
 import {
   productNavigationTargetAppliedChannel,
   productNavigationTargetChannel,
@@ -27,13 +28,21 @@ const applyProductNavigationTargetListenerInjectable = getMessageChannelListener
     const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
 
     return ({ clusterId, namespace }) => {
+      productNavigationDebug("cluster-renderer", "target-received", {
+        clusterMatches: clusterId === hostedClusterId,
+        hasNamespace: Boolean(namespace),
+      });
+
       if (clusterId !== hostedClusterId) {
         return;
       }
 
       selectedNamespacesStorage.set([namespace]);
+      productNavigationDebug("cluster-renderer", "namespace-selected");
       navigateToPods();
+      productNavigationDebug("cluster-renderer", "pods-navigation-requested");
       sendMessageToChannel(productNavigationTargetAppliedChannel, clusterId);
+      productNavigationDebug("cluster-renderer", "target-applied-sent");
     };
   },
   causesSideEffects: true,

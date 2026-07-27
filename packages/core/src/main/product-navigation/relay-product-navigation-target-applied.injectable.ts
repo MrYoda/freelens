@@ -4,6 +4,7 @@
  */
 
 import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
+import { productNavigationDebug } from "../../common/product-navigation/debug";
 import { productNavigationTargetAppliedChannel } from "../../common/product-navigation/target-channel";
 
 const relayProductNavigationTargetAppliedInjectable = getMessageChannelListenerInjectable({
@@ -12,7 +13,11 @@ const relayProductNavigationTargetAppliedInjectable = getMessageChannelListenerI
   getHandler: (di) => {
     const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
 
-    return (clusterId) => sendMessageToChannel(productNavigationTargetAppliedChannel, clusterId);
+    return (clusterId) => {
+      productNavigationDebug("main", "target-applied-received", { hasClusterId: Boolean(clusterId) });
+      sendMessageToChannel(productNavigationTargetAppliedChannel, clusterId);
+      productNavigationDebug("main", "target-applied-relayed");
+    };
   },
   causesSideEffects: true,
 });
