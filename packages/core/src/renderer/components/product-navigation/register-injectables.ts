@@ -11,7 +11,6 @@ import clearAppliedProductNavigationTargetListenerInjectable from "./clear-appli
 import navigateToProductTargetInjectable from "./navigate-to-product-target.injectable";
 import productNavigationRouteComponentInjectable from "./product-navigation-route-component.injectable";
 import productNavigationTargetReadyInjectable from "./product-navigation-target-ready.injectable";
-import sendPendingProductNavigationTargetListenerInjectable from "./send-pending-product-navigation-target-listener.injectable";
 import sendPendingProductNavigationTargetOnReadyListenerInjectable from "./send-pending-product-navigation-target-on-ready-listener.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
@@ -39,11 +38,6 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(productNavigationTargetReadyInjectable);
-  } catch (e) {
-    /* Ignore duplicate registration */
-  }
-  try {
-    di.register(sendPendingProductNavigationTargetListenerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }

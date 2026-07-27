@@ -1,81 +1,77 @@
 # Product-centric Kubernetes navigation PoC
 
-## Problem statement
+## Status and scope
 
-Freelens is organized around a Kubernetes cluster and then around resources scoped by namespace. That model is still the right default for platform and incident workflows, but product teams often start from a different mental model:
+The PoC is implemented. It adds a product-first entry point to Freelens while preserving the existing cluster-first navigation and Kubernetes resource pages.
+
+The supported hierarchy is:
 
 ```text
-product -> service -> component -> cluster + namespace
+product -> service -> component -> cluster target
 ```
 
-A product contains services, a service contains components, and a component can be deployed to several clusters at once. A single service component must map to exactly one namespace per product/service/component definition, while that same namespace may exist in multiple clusters.
+A component owns exactly one namespace and can have targets in several clusters. Selecting a target activates the corresponding cluster, selects the component namespace, and opens the Pods page.
 
-The PoC should add this product-centric navigation without replacing the existing cluster sidebar, namespace filtering, catalog, resource pages, or favorites.
+The current hierarchy source is a JSON value stored in user preferences. Git repositories and generated hierarchy sources are intentionally deferred to later iterations.
 
-## UX research summary
+## User experience
 
-### Current Freelens navigation primitives
+### Entry point
 
-Freelens already has several useful primitives for this feature:
+A **Products** button in the application top bar opens the global `/products` route. The route is not hosted inside a cluster frame, so users do not need to open an arbitrary cluster first.
 
-- **Top-level routes**: app-level navigation can expose product navigation before a user chooses a cluster, while cluster routes remain the execution surface for Kubernetes resources.
-- **Namespace filter**: namespaced resource pages already react to selected namespaces. Selecting a component target can reuse the namespace filter instead of inventing another scoping mechanism.
-- **Hierarchical pages**: a dedicated Products page can render product/service/component trees without forcing the user to enter an arbitrary cluster first.
-- **Routing**: cluster routes can be opened through the existing frontend route system, so cross-cluster component targets can navigate to the target cluster and then apply a namespace selection.
-- **User preferences storage**: app preferences already persist JSON-compatible user settings, which is enough for a PoC hierarchy source.
-
-### User goals
-
-1. Find a product quickly without remembering which cluster hosts it.
-2. Drill down through service and component names with minimal context switching.
-3. See all runtime locations of a component before choosing one.
-4. Jump to the target cluster and namespace while keeping the current resource navigation intact.
-5. Keep the existing cluster/resource sidebar available for Kubernetes-native tasks.
-
-### Proposed UI pattern
-
-Add a **Products** entry to the top-level application navigation next to the existing global navigation controls. It opens a dedicated Products page before any cluster is selected. The page uses four levels:
+The Products page renders:
 
 ```text
 Products
-  Product name
-    Service name
-      Component name
-        cluster-name / namespace
+  Product
+    Service
+      Component · namespace <namespace>
+        <cluster target button>
 ```
 
-Interaction rules:
+Selecting a target always performs the following user-visible action:
 
-- Product, service, and component nodes are grouped hierarchically.
-- A component node shows a compact summary such as `3 targets`.
-- A target leaf is actionable:
-  - If the target is in the active cluster, select the target namespace and keep the current Kubernetes page.
-  - If the target is in another cluster, navigate to that cluster view and select the target namespace after the target frame is active.
-- After a target is selected, Freelens opens the target cluster view and applies the component namespace, so the existing cluster sidebar and resource pages remain the execution surface.
-- Later iterations can add badges for health, deployment version, and drift once the hierarchy is generated from Git repositories and scripts.
+1. Resolve the configured target to a Kubernetes cluster catalog entity.
+2. Activate or reveal that cluster.
+3. Select only the component namespace in the cluster namespace filter.
+4. Navigate the cluster frame to `/pods`.
 
-## PoC data model
+This behavior is the same for a newly opened cluster and an already loaded, hidden cluster frame.
 
-Store the hierarchy in user preferences as JSON under `productNavigation`:
+### Preferences editor
+
+`Preferences -> Application` contains the Product navigation editor. It provides:
+
+- a JSON text editor;
+- `Apply`, `Reset`, and `Copy JSON` actions;
+- inline structural and duplicate-ID validation;
+- a summary of product, service, component, and target counts;
+- a hierarchy preview.
+
+`Apply` only updates preferences after successful parsing and validation. `Reset` discards unsaved editor changes and reloads the persisted value.
+
+## Data model
+
+The hierarchy is stored under `productNavigation` in user preferences:
 
 ```json
 {
   "products": [
     {
-      "id": "checkout",
-      "name": "Checkout",
+      "id": "product-a",
+      "name": "Product A",
       "services": [
         {
           "id": "service-a",
           "name": "Service A",
           "components": [
             {
-              "id": "api",
-              "name": "API",
+              "id": "component-a",
+              "name": "Component A",
               "namespace": "namespace-a",
               "targets": [
-                { "clusterId": "prod-eu", "clusterName": "prod-eu" },
-                { "clusterId": "prod-us", "clusterName": "prod-us" }
+                { "clusterId": "cluster-catalog-id", "clusterName": "Display name" }
               ]
             }
           ]
@@ -86,95 +82,202 @@ Store the hierarchy in user preferences as JSON under `productNavigation`:
 }
 ```
 
-Recommended TypeScript shape:
+The TypeScript model is:
 
 ```ts
-export interface ProductNavigationPreferences {
+interface ProductNavigationPreferences {
   products: ProductNavigationProduct[];
 }
 
-export interface ProductNavigationProduct {
+interface ProductNavigationProduct {
   id: string;
   name: string;
   services: ProductNavigationService[];
 }
 
-export interface ProductNavigationService {
+interface ProductNavigationService {
   id: string;
   name: string;
   components: ProductNavigationComponent[];
 }
 
-export interface ProductNavigationComponent {
+interface ProductNavigationComponent {
   id: string;
   name: string;
   namespace: string;
   targets: ProductNavigationTarget[];
 }
 
-export interface ProductNavigationTarget {
+interface ProductNavigationTarget {
   clusterId: string;
   clusterName?: string;
 }
 ```
 
-The namespace intentionally lives on the component because the product requirement says one component of one service belongs to one namespace, while the target list identifies the clusters where that namespace is present.
+The namespace belongs to the component rather than a target. This encodes the current product rule: one component maps to one namespace while the same component can be deployed to several clusters.
 
-## Implementation plan
+### Cluster resolution
 
-### Iteration 1: top-level Products navigation PoC
+A target is resolved against the Kubernetes catalog in this order:
 
-1. Add `productNavigation` to user preference descriptors with a default empty product list.
-2. Add a top-level Products route and navigation action.
-3. Add a Products page with product/service/component/target children.
-4. Add target click behavior:
-   - resolve a Kubernetes cluster from `clusterId` or `clusterName`,
-   - inject `navigateToClusterView`,
-   - store a one-shot pending namespace selection,
-   - navigate to the resolved cluster entity id so cluster activation happens normally,
-   - select the component namespace when the target cluster frame starts.
-5. Keep the data source read-only in the UI for PoC; users can edit the JSON settings file directly or through a later settings panel.
+1. direct catalog lookup by `clusterId`;
+2. Kubernetes cluster entity ID equal to `clusterId`;
+3. cluster name equal to `clusterId`;
+4. cluster name equal to optional `clusterName`.
 
-### Iteration 2: settings editor
+After resolution, all navigation messages use the catalog entity ID. `clusterName` is only a human-friendly fallback and display label.
 
-Add a Preferences page section with:
+### Normalization and persistence
 
-- JSON editor with schema validation,
-- preview tree,
-- import/export actions,
-- validation errors for duplicate product/service/component ids, empty namespaces, and targets that reference missing clusters.
+`normalizeProductNavigationPreferences` supplies missing nested arrays as empty arrays. The preference descriptor uses the same normalization when reading stored data. An empty hierarchy is represented in memory as `{ "products": [] }` and is omitted from persisted preferences when possible.
 
-### Iteration 3: generated hierarchy
+Relevant implementation areas:
 
-Replace manual JSON with pluggable sources:
+- model and normalization: `packages/core/src/features/user-preferences/common/preferences-helpers.ts`;
+- descriptor: `packages/core/src/features/user-preferences/common/preference-descriptors.injectable.ts`;
+- persistence: `packages/core/src/features/user-preferences/common/storage.injectable.ts`;
+- editor: `packages/core/src/features/preferences/renderer/preference-items/application/product-navigation/`.
 
-- Git repository source definitions,
-- script execution and caching,
-- schema versioning,
-- provenance metadata per product/service/component,
-- merge strategy for several source repositories.
+## Front-end architecture
+
+### Global route and top-bar integration
+
+The global route is `/products` with `clusterFrame: false`. Its route, navigation action, and route component are registered through the normal front-end routing injection tokens.
+
+Relevant implementation areas:
+
+- route and navigation action: `packages/core/src/common/front-end-routing/routes/product-navigation/`;
+- top-bar item: `packages/core/src/renderer/components/layout/top-bar/top-bar-items/navigation-to-products/`;
+- page and navigation behavior: `packages/core/src/renderer/components/product-navigation/`.
+
+The page has its own stacking layer because loaded cluster iframes remain mounted under `#lens-views` even when a global route is active.
+
+## Target activation architecture
+
+Freelens uses a root renderer frame plus cross-origin cluster iframes. Their `localStorage` instances are origin-scoped, and a renderer message sent through the messaging abstraction first arrives in the Electron main process. Product target activation therefore uses an explicit root-renderer -> main -> cluster-renderer protocol.
+
+### Message channels
+
+Three typed channels are declared in `packages/core/src/common/product-navigation/target-channel.ts`:
+
+| Channel | Payload | Purpose |
+| --- | --- | --- |
+| `product-navigation-target-ready` | catalog cluster ID | Cluster frame announces that its message listeners are active. |
+| `product-navigation-target` | catalog cluster ID and namespace | Root requests namespace selection and Pods navigation. |
+| `product-navigation-target-applied` | catalog cluster ID | Cluster confirms the request was applied so root can clear pending state. |
+
+### Pending target storage
+
+Before navigation, the root renderer writes the namespace to:
+
+```text
+product-navigation:selected-namespace:<resolved catalog cluster ID>
+```
+
+This is root-frame `localStorage`, not cluster-frame storage. It provides retry state while a new cluster frame is being created. The entry is deleted only after an `applied` acknowledgement.
+
+### Existing cluster frame flow
+
+For a cluster frame that is already loaded, even if currently hidden:
+
+1. The Products page resolves the cluster and stores the pending namespace.
+2. The root renderer immediately sends `product-navigation-target`.
+3. The main process looks up the registered Electron frame coordinates for that cluster.
+4. Main calls `WebContents.sendToFrame` for that exact cluster iframe.
+5. The cluster renderer verifies that the message cluster ID matches its hosted cluster ID.
+6. It updates `selectedNamespacesStorage` to `[namespace]` and calls the existing `navigateToPods` action.
+7. It sends `product-navigation-target-applied`.
+8. Main relays the acknowledgement and root deletes the pending key.
+9. Root navigation reveals the target cluster frame, now on `/pods` with the requested namespace.
+
+Immediate delivery is important because an already loaded frame does not announce readiness again.
+
+### New cluster frame flow
+
+For a cluster that has not been opened yet:
+
+1. The root performs the same immediate send, but main has no registered frame coordinates and safely drops that attempt.
+2. Normal cluster navigation activates the cluster and creates its iframe.
+3. Message-channel listeners start during `onLoadOfApplication`.
+4. During the subsequent `afterApplicationIsLoaded` lifecycle slot, the cluster frame sends `product-navigation-target-ready`.
+5. The main ready relay records the sender's Electron `processId` and `frameId`, keyed by catalog cluster ID, then relays readiness to the root renderer.
+6. Root reads the pending namespace and retries `product-navigation-target`.
+7. The remaining apply and acknowledgement steps are identical to the existing-frame flow.
+
+The lifecycle ordering is intentional. Sending readiness during `onLoadOfApplication` causes a race in which the target can arrive before the target listener is enlisted.
+
+### Why exact frame delivery is used
+
+Generic main-to-renderer broadcast reliably reaches the root frame but is not sufficient for cluster subframes. The main process therefore records coordinates from the iframe's ready IPC event and targets the exact frame with `[processId, frameId]`.
+
+Relevant implementation areas:
+
+- frame registry and relays: `packages/core/src/main/product-navigation/`;
+- readiness, retry, apply, acknowledgement cleanup, and target navigation: `packages/core/src/renderer/components/product-navigation/`;
+- one-shot storage key: `packages/core/src/renderer/components/product-navigation/storage-key.ts`.
 
 ## Validation rules
 
-The PoC should validate the following before rendering targets:
+The Preferences editor validates before saving:
 
-- Product ids are unique.
-- Service ids are unique within a product.
-- Component ids are unique within a service.
-- Component namespace is non-empty.
-- Target `clusterId` is non-empty.
-- Duplicate targets for the same component and cluster are ignored or reported.
+- the root value is an object;
+- `products`, `services`, `components`, and `targets` are arrays;
+- every `id`, `name`, `namespace`, and `clusterId` required by the model is a non-empty string;
+- product IDs are unique globally;
+- service IDs are unique within a product;
+- component IDs are unique within a service;
+- target `clusterId` values are unique within a component;
+- optional `clusterName`, when present, is a string.
 
-## Why this complements the current UI
+The editor validates shape and duplicate IDs. It does not require every target to resolve to a currently registered cluster when saving; unresolved clusters produce an error notification when selected.
 
-This design keeps Kubernetes-native pages and namespace filtering as the execution surface. Product navigation only answers the question "where is this product component running?" and then hands the user back to the existing cluster/namespace/resource workflow. That avoids duplicating resource views, preserves extension compatibility, and lets teams adopt product navigation incrementally.
+## Dependency injection and generated files
 
-## Iteration 1 implementation notes
+This feature uses explicit DI registration for main and renderer processes. Run:
 
-The first implementation adds a JSON-backed `productNavigation` user preference, a top-level Products route, and a Products button in the application top bar.
-Target leaf clicks resolve the configured target to a Kubernetes catalog entity, store a one-shot pending namespace selection in `localStorage`, navigate to that cluster, and apply the namespace selection when the target cluster frame starts.
+```bash
+pnpm build:di
+```
 
-## Iteration 2 implementation notes
+when adding, moving, or removing injectable files. Do not hand-maintain generated `register-injectables.ts` files.
 
-The second implementation adds a Preferences → Application editor for the `productNavigation` JSON.
-The editor validates the hierarchy before saving, reports duplicate ids and missing required fields, shows a compact preview, supports resetting unsaved changes, and copies the persisted JSON for export.
+Main registrations install the frame registry and three channel relays. Renderer registrations install the route component, navigation action dependencies, readiness runnable, target listeners, and preference UI.
+
+## Temporary diagnostics
+
+Cross-frame diagnostics currently use the prefix:
+
+```text
+[PRODUCT-NAV-DEBUG]
+```
+
+The helper is isolated in `packages/core/src/common/product-navigation/debug.ts`. Log fields intentionally exclude cluster IDs and names, namespaces, URLs, and product hierarchy data. Once target navigation is considered stable, remove the helper and every `productNavigationDebug` call site in one cleanup commit.
+
+## Tests
+
+Current focused tests cover:
+
+- immediate target send before cluster route navigation;
+- pending namespace storage;
+- namespace selection and Pods navigation only in the matching cluster frame;
+- acknowledgement emission after applying a target.
+
+Cross-origin Electron subframe delivery and lifecycle timing still require an application-level integration test or manual Electron verification; unit tests replace the messaging abstraction and cannot reproduce those boundaries.
+
+## Known limitations and next iterations
+
+- The hierarchy is manually edited JSON rather than generated from source repositories.
+- Component namespace is shared by all of its cluster targets; per-target namespaces are not represented.
+- The Products page is a simple expanded hierarchy without search, collapse state, health, version, or drift indicators.
+- Cluster existence is checked on target selection rather than during preference editing.
+- Frame registry cleanup currently relies on later readiness replacing coordinates for the same cluster; explicit cleanup on frame destruction can be added if stale entries become observable.
+- Pending entries can remain if cluster activation never completes; a future implementation may add expiration or cancellation.
+- Temporary diagnostics must be removed after stabilization.
+
+Planned follow-up work:
+
+1. Add search, collapse state, recent targets, and richer target status to the Products page.
+2. Add import/export and schema versioning to the editor.
+3. Introduce pluggable Git/script hierarchy sources with caching, provenance, and merge rules.
+4. Add Electron integration coverage for new-frame and existing-frame target activation.
+5. Decide whether the model should support a namespace per cluster target in a future schema version.

@@ -15,6 +15,7 @@ import userPreferencesStateInjectable from "../../../../../user-preferences/comm
 import styles from "./product-navigation-preference.module.scss";
 
 import type { ShowNotification } from "@freelensapp/notifications";
+
 import type { ProductNavigationPreferences } from "../../../../../user-preferences/common/preferences-helpers";
 import type { UserPreferencesState } from "../../../../../user-preferences/common/state.injectable";
 
@@ -243,7 +244,7 @@ const NonInjectedProductNavigationPreference = observer(
       <section id="product-navigation">
         <SubTitle title="Product navigation" />
         <p className={styles.hint}>
-          Configure the product → service → component hierarchy used by the Products cluster sidebar section.
+          Configure the product → service → component hierarchy used by the top-level Products page.
         </p>
         <Input
           className={styles.editor}
