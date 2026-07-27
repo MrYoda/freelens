@@ -43,176 +43,124 @@ const validateUniqueId = (ids: Set<string>, id: string, path: string, errors: st
   ids.add(id);
 };
 
-const parseProductNavigation = (json: string): ValidationResult => {
+export const parseProductNavigation = (json: string): ValidationResult => {
   let parsed: unknown;
-
   try {
     parsed = JSON.parse(json);
   } catch (error) {
-    return {
-      errors: [error instanceof Error ? error.message : "Invalid JSON"],
-    };
+    return { errors: [error instanceof Error ? error.message : "Invalid JSON"] };
   }
+  if (!isObject(parsed)) return { errors: ["Root value must be an object"] };
 
   const errors: string[] = [];
-
-  if (!isObject(parsed)) {
-    return { errors: ["Root value must be an object"] };
-  }
-
-  if (!Array.isArray(parsed.products)) {
-    return { errors: ['Root field "products" must be an array'] };
-  }
-
-  const productIds = new Set<string>();
-
-  parsed.products.forEach((product, productIndex) => {
-    const productPath = `products[${productIndex}]`;
-
-    if (!isObject(product)) {
-      errors.push(`${productPath} must be an object`);
-
-      return;
+  const collections = new Map<string, Set<string>>();
+  for (const field of ["clusters", "products", "services"] as const) {
+    const values = parsed[field];
+    const ids = new Set<string>();
+    collections.set(field, ids);
+    if (!Array.isArray(values)) {
+      errors.push('Root field "' + field + '" must be an array');
+      continue;
     }
-
-    if (!isNonEmptyString(product.id)) {
-      errors.push(`${productPath}.id must be a non-empty string`);
-    } else {
-      validateUniqueId(productIds, product.id, productPath, errors);
-    }
-
-    if (!isNonEmptyString(product.name)) {
-      errors.push(`${productPath}.name must be a non-empty string`);
-    }
-
-    if (!Array.isArray(product.services)) {
-      errors.push(`${productPath}.services must be an array`);
-
-      return;
-    }
-
-    const serviceIds = new Set<string>();
-
-    product.services.forEach((service, serviceIndex) => {
-      const servicePath = `${productPath}.services[${serviceIndex}]`;
-
-      if (!isObject(service)) {
-        errors.push(`${servicePath} must be an object`);
-
+    values.forEach((value, index) => {
+      const path = field + "[" + index + "]";
+      if (!isObject(value)) {
+        errors.push(path + " must be an object");
         return;
       }
+      if (!isNonEmptyString(value.id)) errors.push(path + ".id must be a non-empty string");
+      else validateUniqueId(ids, value.id, path, errors);
+      if (!isNonEmptyString(value.name)) errors.push(path + ".name must be a non-empty string");
+    });
+  }
 
-      if (!isNonEmptyString(service.id)) {
-        errors.push(`${servicePath}.id must be a non-empty string`);
-      } else {
-        validateUniqueId(serviceIds, service.id, servicePath, errors);
+  const componentsByService = new Map<string, Set<string>>();
+  if (Array.isArray(parsed.services)) {
+    parsed.services.forEach((service, serviceIndex) => {
+      if (!isObject(service)) return;
+      const path = "services[" + serviceIndex + "]";
+      if (
+        service.productId !== undefined &&
+        (!isNonEmptyString(service.productId) || !collections.get("products")?.has(service.productId))
+      ) {
+        errors.push(path + ".productId must reference an existing product");
       }
-
-      if (!isNonEmptyString(service.name)) {
-        errors.push(`${servicePath}.name must be a non-empty string`);
-      }
-
       if (!Array.isArray(service.components)) {
-        errors.push(`${servicePath}.components must be an array`);
-
+        errors.push(path + ".components must be an array");
         return;
       }
-
       const componentIds = new Set<string>();
-
+      if (isNonEmptyString(service.id)) componentsByService.set(service.id, componentIds);
       service.components.forEach((component, componentIndex) => {
-        const componentPath = `${servicePath}.components[${componentIndex}]`;
-
+        const componentPath = path + ".components[" + componentIndex + "]";
         if (!isObject(component)) {
-          errors.push(`${componentPath} must be an object`);
-
+          errors.push(componentPath + " must be an object");
           return;
         }
-
-        if (!isNonEmptyString(component.id)) {
-          errors.push(`${componentPath}.id must be a non-empty string`);
-        } else {
-          validateUniqueId(componentIds, component.id, componentPath, errors);
-        }
-
-        if (!isNonEmptyString(component.name)) {
-          errors.push(`${componentPath}.name must be a non-empty string`);
-        }
-
-        if (!isNonEmptyString(component.namespace)) {
-          errors.push(`${componentPath}.namespace must be a non-empty string`);
-        }
-
-        if (!Array.isArray(component.targets)) {
-          errors.push(`${componentPath}.targets must be an array`);
-
+        if (!isNonEmptyString(component.id)) errors.push(componentPath + ".id must be a non-empty string");
+        else validateUniqueId(componentIds, component.id, componentPath, errors);
+        if (!isNonEmptyString(component.name)) errors.push(componentPath + ".name must be a non-empty string");
+        if (!isNonEmptyString(component.namespace))
+          errors.push(componentPath + ".namespace must be a non-empty string");
+        if (!Array.isArray(component.clusters)) {
+          errors.push(componentPath + ".clusters must be an array");
           return;
         }
-
-        const targetClusterIds = new Set<string>();
-
-        component.targets.forEach((target, targetIndex) => {
-          const targetPath = `${componentPath}.targets[${targetIndex}]`;
-
-          if (!isObject(target)) {
-            errors.push(`${targetPath} must be an object`);
-
-            return;
-          }
-
-          if (!isNonEmptyString(target.clusterId)) {
-            errors.push(`${targetPath}.clusterId must be a non-empty string`);
+        const clusterIds = new Set<string>();
+        component.clusters.forEach((clusterId, clusterIndex) => {
+          const clusterPath = componentPath + ".clusters[" + clusterIndex + "]";
+          if (!isNonEmptyString(clusterId) || !collections.get("clusters")?.has(clusterId)) {
+            errors.push(clusterPath + " must reference an existing cluster");
           } else {
-            validateUniqueId(targetClusterIds, target.clusterId, targetPath, errors);
-          }
-
-          if (target.clusterName !== undefined && typeof target.clusterName !== "string") {
-            errors.push(`${targetPath}.clusterName must be a string when provided`);
+            validateUniqueId(clusterIds, clusterId, clusterPath, errors);
           }
         });
       });
     });
-  });
-
-  if (errors.length > 0) {
-    return { errors };
   }
 
-  return {
-    errors: [],
-    value: normalizeProductNavigationPreferences(parsed as Partial<ProductNavigationPreferences>),
-  };
+  if (!isObject(parsed.hidden) || !isObject(parsed.hidden.services)) {
+    errors.push('Root field "hidden.services" must be an object');
+  } else {
+    Object.entries(parsed.hidden.services).forEach(([serviceId, hiddenService]) => {
+      if (!collections.get("services")?.has(serviceId)) {
+        errors.push("hidden.services." + serviceId + " must reference an existing service");
+      }
+      if (!isObject(hiddenService) || !Array.isArray(hiddenService.components)) {
+        errors.push("hidden.services." + serviceId + ".components must be an array");
+        return;
+      }
+      hiddenService.components.forEach((componentId, index) => {
+        if (!isNonEmptyString(componentId) || !componentsByService.get(serviceId)?.has(componentId)) {
+          errors.push("hidden.services." + serviceId + ".components[" + index + "] must reference a component");
+        }
+      });
+    });
+  }
+
+  return errors.length
+    ? { errors }
+    : { errors: [], value: normalizeProductNavigationPreferences(parsed as Partial<ProductNavigationPreferences>) };
 };
 
 const getSummary = (value: ProductNavigationPreferences) => {
-  const serviceCount = value.products.reduce((sum, product) => sum + product.services.length, 0);
-  const componentCount = value.products.reduce(
-    (sum, product) => sum + product.services.reduce((serviceSum, service) => serviceSum + service.components.length, 0),
-    0,
-  );
-  const targetCount = value.products.reduce(
-    (sum, product) =>
-      sum +
-      product.services.reduce(
-        (serviceSum, service) =>
-          serviceSum +
-          service.components.reduce((componentSum, component) => componentSum + component.targets.length, 0),
-        0,
-      ),
+  const componentCount = value.services.reduce((sum, service) => sum + service.components.length, 0);
+  const targetCount = value.services.reduce(
+    (sum, service) => sum + service.components.reduce((total, component) => total + component.clusters.length, 0),
     0,
   );
 
   return [
-    `${value.products.length} products`,
-    `${serviceCount} services`,
-    `${componentCount} components`,
-    `${targetCount} targets`,
+    value.clusters.length + " clusters",
+    value.products.length + " products",
+    value.services.length + " services",
+    componentCount + " components",
+    targetCount + " targets",
   ].join(", ");
 };
-
 const NonInjectedProductNavigationPreference = observer(
   ({ userPreferences, showSuccessNotification }: Dependencies) => {
-    const storedJson = formatProductNavigation(userPreferences.productNavigation ?? { products: [] });
+    const storedJson = formatProductNavigation(userPreferences.productNavigation);
     const [draft, setDraft] = React.useState(storedJson);
     const validation = React.useMemo(() => parseProductNavigation(draft), [draft]);
     const hasChanges = draft !== storedJson;
@@ -244,7 +192,7 @@ const NonInjectedProductNavigationPreference = observer(
       <section id="product-navigation">
         <SubTitle title="Product navigation" />
         <p className={styles.hint}>
-          Configure the product → service → component hierarchy used by the top-level Products page.
+          Configure clusters, optional products, services, components, and hidden components used by the Products page.
         </p>
         <Input
           className={styles.editor}
@@ -271,20 +219,13 @@ const NonInjectedProductNavigationPreference = observer(
           <div className={styles.preview} data-testid="product-navigation-preview">
             <strong>Preview:</strong> {getSummary(validation.value)}
             <ul className={styles.previewTree}>
-              {validation.value.products.map((product) => (
-                <li key={product.id}>
-                  {product.name}
+              {validation.value.services.map((service) => (
+                <li key={service.id}>
+                  {service.name}
                   <ul>
-                    {product.services.map((service) => (
-                      <li key={service.id}>
-                        {service.name}
-                        <ul>
-                          {service.components.map((component) => (
-                            <li key={component.id}>
-                              {component.name} ({component.namespace}, {component.targets.length} targets)
-                            </li>
-                          ))}
-                        </ul>
+                    {service.components.map((component) => (
+                      <li key={component.id}>
+                        {component.name} ({component.namespace}, {component.clusters.length} clusters)
                       </li>
                     ))}
                   </ul>

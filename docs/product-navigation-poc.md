@@ -4,13 +4,7 @@
 
 The PoC is implemented. It adds a product-first entry point to Freelens while preserving the existing cluster-first navigation and Kubernetes resource pages.
 
-The supported hierarchy is:
-
-```text
-product -> service -> component -> cluster target
-```
-
-A component owns exactly one namespace and can have targets in several clusters. Selecting a target activates the corresponding cluster, selects the component namespace, and opens the Pods page.
+Clusters, products, and services are independent top-level collections. A service may optionally reference a product, while each component belongs to a service, owns exactly one namespace, and can reference several clusters. Selecting a cluster activates it, selects the component namespace, and opens the Pods page.
 
 The current hierarchy source is a JSON value stored in user preferences. Git repositories and generated hierarchy sources are intentionally deferred to later iterations.
 
@@ -20,15 +14,9 @@ The current hierarchy source is a JSON value stored in user preferences. Git rep
 
 A **Products** button in the application top bar opens the global `/products` route. The route is not hosted inside a cluster frame, so users do not need to open an arbitrary cluster first.
 
-The Products page renders:
+The Products page renders a table with **Service**, **Component**, **Namespace and clusters**, and **Hidden** columns. A service cell spans all of its visible components. Products are not displayed, but their IDs and names participate in filtering.
 
-```text
-Products
-  Product
-    Service
-      Component · namespace <namespace>
-        <cluster target button>
-```
+The filter matches relevant cluster, product, service, and component fields by case-insensitive substring. Hidden components are omitted by default. **Show hidden** reveals dimmed, struck-through rows, and each component checkbox updates the separate `hidden` preference immediately.
 
 Selecting a target always performs the following user-visible action:
 
@@ -57,28 +45,26 @@ The hierarchy is stored under `productNavigation` in user preferences:
 
 ```json
 {
-  "products": [
+  "clusters": [{ "id": "cluster-a", "name": "Cluster A" }],
+  "products": [{ "id": "product-a", "name": "Product A" }],
+  "services": [
     {
-      "id": "product-a",
-      "name": "Product A",
-      "services": [
+      "id": "service-a",
+      "name": "Service A",
+      "productId": "product-a",
+      "components": [
         {
-          "id": "service-a",
-          "name": "Service A",
-          "components": [
-            {
-              "id": "component-a",
-              "name": "Component A",
-              "namespace": "namespace-a",
-              "targets": [
-                { "clusterId": "cluster-catalog-id", "clusterName": "Display name" }
-              ]
-            }
-          ]
+          "id": "component-a",
+          "name": "Component A",
+          "namespace": "namespace-a",
+          "clusters": ["cluster-a"]
         }
       ]
     }
-  ]
+  ],
+  "hidden": {
+    "services": { "service-a": { "components": ["component-a"] } }
+  }
 }
 ```
 
@@ -86,18 +72,26 @@ The TypeScript model is:
 
 ```ts
 interface ProductNavigationPreferences {
+  clusters: ProductNavigationCluster[];
   products: ProductNavigationProduct[];
+  services: ProductNavigationService[];
+  hidden: ProductNavigationHidden;
+}
+
+interface ProductNavigationCluster {
+  id: string;
+  name: string;
 }
 
 interface ProductNavigationProduct {
   id: string;
   name: string;
-  services: ProductNavigationService[];
 }
 
 interface ProductNavigationService {
   id: string;
   name: string;
+  productId?: string;
   components: ProductNavigationComponent[];
 }
 
@@ -105,31 +99,29 @@ interface ProductNavigationComponent {
   id: string;
   name: string;
   namespace: string;
-  targets: ProductNavigationTarget[];
+  clusters: string[];
 }
 
-interface ProductNavigationTarget {
-  clusterId: string;
-  clusterName?: string;
+interface ProductNavigationHidden {
+  services: Record<string, { components: string[] }>;
 }
 ```
 
-The namespace belongs to the component rather than a target. This encodes the current product rule: one component maps to one namespace while the same component can be deployed to several clusters.
+The optional product reference lets standalone services appear without an artificial product. Hidden state is separate from generated topology so UI preferences can be updated independently.
 
 ### Cluster resolution
 
-A target is resolved against the Kubernetes catalog in this order:
+A component cluster ID is resolved against the Kubernetes catalog in this order:
 
 1. direct catalog lookup by `clusterId`;
 2. Kubernetes cluster entity ID equal to `clusterId`;
-3. cluster name equal to `clusterId`;
-4. cluster name equal to optional `clusterName`.
+3. cluster name equal to the configured ID.
 
-After resolution, all navigation messages use the catalog entity ID. `clusterName` is only a human-friendly fallback and display label.
+After resolution, all navigation messages use the catalog entity ID. The top-level cluster name is the human-friendly button label.
 
 ### Normalization and persistence
 
-`normalizeProductNavigationPreferences` supplies missing nested arrays as empty arrays. The preference descriptor uses the same normalization when reading stored data. An empty hierarchy is represented in memory as `{ "products": [] }` and is omitted from persisted preferences when possible.
+`normalizeProductNavigationPreferences` supplies missing top-level collections, service component arrays, and `hidden.services`. The preference descriptor uses the same normalization when reading stored data.
 
 Relevant implementation areas:
 
@@ -221,15 +213,14 @@ Relevant implementation areas:
 The Preferences editor validates before saving:
 
 - the root value is an object;
-- `products`, `services`, `components`, and `targets` are arrays;
-- every `id`, `name`, `namespace`, and `clusterId` required by the model is a non-empty string;
-- product IDs are unique globally;
-- service IDs are unique within a product;
+- `clusters`, `products`, `services`, component `clusters`, and `components` are arrays;
+- every `id`, `name`, and `namespace` required by the model is a non-empty string;
+- cluster, product, and service IDs are unique in their top-level collections;
 - component IDs are unique within a service;
-- target `clusterId` values are unique within a component;
-- optional `clusterName`, when present, is a string.
+- cluster IDs are unique within a component and reference configured clusters;
+- optional product IDs and hidden component IDs reference existing objects.
 
-The editor validates shape and duplicate IDs. It does not require every target to resolve to a currently registered cluster when saving; unresolved clusters produce an error notification when selected.
+The editor validates configuration references, but it does not require configured clusters to be currently registered in the catalog. Unresolved clusters produce an error notification when selected.
 
 ## Dependency injection and generated files
 

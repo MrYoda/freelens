@@ -67,18 +67,26 @@ export interface PreferenceDescription<T, R = T> {
 export const getPreferenceDescriptor = <T, R = T>(desc: PreferenceDescription<T, R>) => desc;
 
 export interface ProductNavigationPreferences {
+  clusters: ProductNavigationCluster[];
   products: ProductNavigationProduct[];
+  services: ProductNavigationService[];
+  hidden: ProductNavigationHidden;
+}
+
+export interface ProductNavigationCluster {
+  id: string;
+  name: string;
 }
 
 export interface ProductNavigationProduct {
   id: string;
   name: string;
-  services: ProductNavigationService[];
 }
 
 export interface ProductNavigationService {
   id: string;
   name: string;
+  productId?: string;
   components: ProductNavigationComponent[];
 }
 
@@ -86,35 +94,33 @@ export interface ProductNavigationComponent {
   id: string;
   name: string;
   namespace: string;
-  targets: ProductNavigationTarget[];
+  clusters: string[];
 }
 
-export interface ProductNavigationTarget {
-  clusterId: string;
-  clusterName?: string;
+export interface ProductNavigationHidden {
+  services: Record<string, { components: string[] }>;
 }
 
 export const defaultProductNavigationPreferences: ProductNavigationPreferences = {
+  clusters: [],
   products: [],
+  services: [],
+  hidden: { services: {} },
 };
 
 export const normalizeProductNavigationPreferences = (
   value: Partial<ProductNavigationPreferences> | undefined,
 ): ProductNavigationPreferences => ({
-  ...defaultProductNavigationPreferences,
-  products:
-    value?.products?.map((product) => ({
-      ...product,
-      services:
-        product.services?.map((service) => ({
-          ...service,
-          components:
-            service.components?.map((component) => ({
-              ...component,
-              targets: component.targets ?? [],
-            })) ?? [],
-        })) ?? [],
-    })) ?? defaultProductNavigationPreferences.products,
+  clusters: value?.clusters ?? [],
+  products: value?.products ?? [],
+  services:
+    value?.services?.map((service) => ({
+      ...service,
+      components: service.components ?? [],
+    })) ?? [],
+  hidden: {
+    services: value?.hidden?.services ?? {},
+  },
 });
 
 export interface DownloadMirror {
