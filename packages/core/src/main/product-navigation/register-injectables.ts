@@ -6,6 +6,7 @@
  * This replaces the webpack-based auto-registration system.
  */
 
+import productNavigationFrameRegistryInjectable from "./product-navigation-frame-registry.injectable";
 import relayProductNavigationTargetInjectable from "./relay-product-navigation-target.injectable";
 import relayProductNavigationTargetAppliedInjectable from "./relay-product-navigation-target-applied.injectable";
 import relayProductNavigationTargetReadyInjectable from "./relay-product-navigation-target-ready.injectable";
@@ -13,6 +14,11 @@ import relayProductNavigationTargetReadyInjectable from "./relay-product-navigat
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
+  try {
+    di.register(productNavigationFrameRegistryInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
   try {
     di.register(relayProductNavigationTargetAppliedInjectable);
   } catch (e) {
