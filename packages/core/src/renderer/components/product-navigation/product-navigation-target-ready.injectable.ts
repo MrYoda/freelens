@@ -3,7 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { onLoadOfApplicationInjectionToken } from "@freelensapp/application";
+import { afterApplicationIsLoadedInjectionToken } from "@freelensapp/application";
 import { sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { getInjectable } from "@ogre-tools/injectable";
 import { productNavigationDebug } from "../../../common/product-navigation/debug";
@@ -27,7 +27,10 @@ const productNavigationTargetReadyInjectable = getInjectable({
       productNavigationDebug("cluster-renderer", "frame-ready-sent", { hasClusterId: Boolean(clusterId) });
     },
   }),
-  injectionToken: onLoadOfApplicationInjectionToken,
+  // Message-channel listeners are started during onLoadOfApplication. Announce
+  // readiness only in the following lifecycle slot so a target sent in response
+  // cannot arrive before the cluster frame has enlisted its target listener.
+  injectionToken: afterApplicationIsLoadedInjectionToken,
 });
 
 export default productNavigationTargetReadyInjectable;
