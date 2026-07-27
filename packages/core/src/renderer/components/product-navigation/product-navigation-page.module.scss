@@ -1,7 +1,11 @@
 .page {
+  position: relative;
+  z-index: 1;
+  width: 100%;
   height: 100%;
   overflow: auto;
   padding: calc(var(--margin) * 2);
+  background-color: var(--mainBackground);
 }
 
 .header {

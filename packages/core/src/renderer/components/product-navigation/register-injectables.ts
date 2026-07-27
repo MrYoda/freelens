@@ -6,15 +6,16 @@
  * This replaces the webpack-based auto-registration system.
  */
 
-import applyPendingProductNavigationNamespaceInjectable from "./apply-pending-namespace.injectable";
+import applyProductNavigationTargetListenerInjectable from "./apply-product-navigation-target-listener.injectable";
 import navigateToProductTargetInjectable from "./navigate-to-product-target.injectable";
 import productNavigationRouteComponentInjectable from "./product-navigation-route-component.injectable";
+import sendPendingProductNavigationTargetListenerInjectable from "./send-pending-product-navigation-target-listener.injectable";
 
 import type { DiContainerForInjection } from "@ogre-tools/injectable";
 
 export function registerInjectables(di: DiContainerForInjection): void {
   try {
-    di.register(applyPendingProductNavigationNamespaceInjectable);
+    di.register(applyProductNavigationTargetListenerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
@@ -25,6 +26,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     di.register(productNavigationRouteComponentInjectable);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    di.register(sendPendingProductNavigationTargetListenerInjectable);
   } catch (e) {
     /* Ignore duplicate registration */
   }
