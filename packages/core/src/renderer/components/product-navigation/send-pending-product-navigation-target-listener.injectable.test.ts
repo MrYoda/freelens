@@ -11,23 +11,26 @@ import sendPendingProductNavigationTargetListenerInjectable from "./send-pending
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
 
 describe("sendPendingProductNavigationTargetListenerInjectable", () => {
+  const clusterId = "target-cluster-id";
+  const namespace = "target-namespace";
+
   it("sends a pending target after its cluster frame becomes visible", () => {
     const di = getDiForUnitTesting();
     const sendMessageToChannel = jest.fn();
-    const storageKey = getSelectedProductNavigationNamespaceStorageKey("cluster-1");
+    const storageKey = getSelectedProductNavigationNamespaceStorageKey(clusterId);
 
     di.override(currentlyInClusterFrameInjectable, () => false);
     di.override(sendMessageToChannelInjectionToken, () => sendMessageToChannel);
-    window.localStorage.setItem(storageKey, "payments");
+    window.localStorage.setItem(storageKey, namespace);
 
     const listener = di.inject(sendPendingProductNavigationTargetListenerInjectable);
 
-    listener.handler("cluster-1");
+    listener.handler(clusterId);
 
     expect(sendMessageToChannel).toHaveBeenCalledWith(productNavigationTargetChannel, {
-      clusterId: "cluster-1",
-      namespace: "payments",
+      clusterId,
+      namespace,
     });
-    expect(window.localStorage.getItem(storageKey)).toBeNull();
+    expect(window.localStorage.getItem(storageKey)).toBe(namespace);
   });
 });

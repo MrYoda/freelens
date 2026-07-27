@@ -66,13 +66,13 @@ Store the hierarchy in user preferences as JSON under `productNavigation`:
       "name": "Checkout",
       "services": [
         {
-          "id": "payments",
-          "name": "Payments",
+          "id": "service-a",
+          "name": "Service A",
           "components": [
             {
               "id": "api",
               "name": "API",
-              "namespace": "checkout-payments-api",
+              "namespace": "namespace-a",
               "targets": [
                 { "clusterId": "prod-eu", "clusterName": "prod-eu" },
                 { "clusterId": "prod-us", "clusterName": "prod-us" }

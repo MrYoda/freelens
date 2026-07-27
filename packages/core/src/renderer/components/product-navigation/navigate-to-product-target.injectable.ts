@@ -5,10 +5,7 @@
 
 import { showErrorNotificationInjectable } from "@freelensapp/notifications";
 import { getInjectable } from "@ogre-tools/injectable";
-import {
-  isKubernetesCluster,
-  KubernetesCluster,
-} from "../../../common/catalog-entities/kubernetes-cluster";
+import { isKubernetesCluster, KubernetesCluster } from "../../../common/catalog-entities/kubernetes-cluster";
 import navigateToClusterViewInjectable from "../../../common/front-end-routing/routes/cluster-view/navigate-to-cluster-view.injectable";
 import catalogEntityRegistryInjectable from "../../api/catalog/entity/registry.injectable";
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
@@ -18,10 +15,7 @@ import type {
   ProductNavigationTarget,
 } from "../../../features/user-preferences/common/preferences-helpers";
 
-export type NavigateToProductTarget = (
-  component: ProductNavigationComponent,
-  target: ProductNavigationTarget,
-) => void;
+export type NavigateToProductTarget = (component: ProductNavigationComponent, target: ProductNavigationTarget) => void;
 
 const navigateToProductTargetInjectable = getInjectable({
   id: "navigate-to-product-target",
@@ -62,10 +56,7 @@ const navigateToProductTargetInjectable = getInjectable({
         return;
       }
 
-      window.localStorage.setItem(
-        getSelectedProductNavigationNamespaceStorageKey(clusterId),
-        component.namespace,
-      );
+      window.localStorage.setItem(getSelectedProductNavigationNamespaceStorageKey(clusterId), component.namespace);
       navigateToClusterView(clusterId);
     };
   },

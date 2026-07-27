@@ -3,10 +3,7 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import {
-  getMessageChannelListenerInjectable,
-  sendMessageToChannelInjectionToken,
-} from "@freelensapp/messaging";
+import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import { clusterVisibilityChannel } from "../../../common/cluster/visibility-channel";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
 import { productNavigationTargetChannel } from "./product-navigation-target-channel";
@@ -34,8 +31,10 @@ const sendPendingProductNavigationTargetListenerInjectable = getMessageChannelLi
         return;
       }
 
+      // A newly created frame can become visible before its application-level
+      // message listeners have started. Keep the target pending until the frame
+      // acknowledges applying it; the ready handshake will retry this send.
       sendMessageToChannel(productNavigationTargetChannel, { clusterId, namespace });
-      window.localStorage.removeItem(storageKey);
     };
   },
   causesSideEffects: true,

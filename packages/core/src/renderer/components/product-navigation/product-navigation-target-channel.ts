@@ -13,3 +13,11 @@ export interface ProductNavigationTargetMessage {
 export const productNavigationTargetChannel: MessageChannel<ProductNavigationTargetMessage> = {
   id: "product-navigation-target",
 };
+
+export const productNavigationTargetReadyChannel: MessageChannel<string> = {
+  id: "product-navigation-target-ready",
+};
+
+export const productNavigationTargetAppliedChannel: MessageChannel<string> = {
+  id: "product-navigation-target-applied",
+};

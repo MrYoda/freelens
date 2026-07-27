@@ -3,12 +3,15 @@
  * Licensed under MIT License. See LICENSE in root directory for more information.
  */
 
-import { getMessageChannelListenerInjectable } from "@freelensapp/messaging";
+import { getMessageChannelListenerInjectable, sendMessageToChannelInjectionToken } from "@freelensapp/messaging";
 import navigateToPodsInjectable from "../../../common/front-end-routing/routes/cluster/workloads/pods/navigate-to-pods.injectable";
 import selectedNamespacesStorageInjectable from "../../../features/namespace-filtering/renderer/storage.injectable";
 import hostedClusterIdInjectable from "../../cluster-frame-context/hosted-cluster-id.injectable";
 import currentlyInClusterFrameInjectable from "../../routes/currently-in-cluster-frame.injectable";
-import { productNavigationTargetChannel } from "./product-navigation-target-channel";
+import {
+  productNavigationTargetAppliedChannel,
+  productNavigationTargetChannel,
+} from "./product-navigation-target-channel";
 
 const applyProductNavigationTargetListenerInjectable = getMessageChannelListenerInjectable({
   id: "apply-product-navigation-target",
@@ -21,6 +24,7 @@ const applyProductNavigationTargetListenerInjectable = getMessageChannelListener
     const hostedClusterId = di.inject(hostedClusterIdInjectable);
     const selectedNamespacesStorage = di.inject(selectedNamespacesStorageInjectable);
     const navigateToPods = di.inject(navigateToPodsInjectable);
+    const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
 
     return ({ clusterId, namespace }) => {
       if (clusterId !== hostedClusterId) {
@@ -29,6 +33,7 @@ const applyProductNavigationTargetListenerInjectable = getMessageChannelListener
 
       selectedNamespacesStorage.set([namespace]);
       navigateToPods();
+      sendMessageToChannel(productNavigationTargetAppliedChannel, clusterId);
     };
   },
   causesSideEffects: true,
