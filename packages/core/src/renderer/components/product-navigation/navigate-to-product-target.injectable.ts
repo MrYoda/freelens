@@ -13,12 +13,9 @@ import { productNavigationTargetChannel } from "../../../common/product-navigati
 import catalogEntityRegistryInjectable from "../../api/catalog/entity/registry.injectable";
 import { getSelectedProductNavigationNamespaceStorageKey } from "./storage-key";
 
-import type {
-  ProductNavigationComponent,
-  ProductNavigationTarget,
-} from "../../../features/user-preferences/common/preferences-helpers";
+import type { ProductNavigationComponent } from "../../../features/user-preferences/common/preferences-helpers";
 
-export type NavigateToProductTarget = (component: ProductNavigationComponent, target: ProductNavigationTarget) => void;
+export type NavigateToProductTarget = (component: ProductNavigationComponent, configuredClusterId: string) => void;
 
 const navigateToProductTargetInjectable = getInjectable({
   id: "navigate-to-product-target",
@@ -29,8 +26,8 @@ const navigateToProductTargetInjectable = getInjectable({
     const showErrorNotification = di.inject(showErrorNotificationInjectable);
     const sendMessageToChannel = di.inject(sendMessageToChannelInjectionToken);
 
-    const resolveClusterId = (target: ProductNavigationTarget) => {
-      const directEntity = catalogEntityRegistry.getById(target.clusterId);
+    const resolveClusterId = (configuredClusterId: string) => {
+      const directEntity = catalogEntityRegistry.getById(configuredClusterId);
 
       if (directEntity && isKubernetesCluster(directEntity)) {
         return directEntity.getId();
@@ -42,21 +39,18 @@ const navigateToProductTargetInjectable = getInjectable({
       );
 
       const matchedCluster = clusters.find(
-        (cluster) =>
-          cluster.getId() === target.clusterId ||
-          cluster.getName() === target.clusterId ||
-          cluster.getName() === target.clusterName,
+        (cluster) => cluster.getId() === configuredClusterId || cluster.getName() === configuredClusterId,
       );
 
       return matchedCluster?.getId();
     };
 
-    return (component, target) => {
-      const clusterId = resolveClusterId(target);
+    return (component, configuredClusterId) => {
+      const clusterId = resolveClusterId(configuredClusterId);
 
       if (!clusterId) {
         productNavigationDebug("root-renderer", "target-cluster-not-found");
-        showErrorNotification(`Cannot find Kubernetes cluster "${target.clusterName ?? target.clusterId}"`);
+        showErrorNotification(`Cannot find Kubernetes cluster "${configuredClusterId}"`);
 
         return;
       }

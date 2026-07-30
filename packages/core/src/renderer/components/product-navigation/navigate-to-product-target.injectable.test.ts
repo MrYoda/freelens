@@ -34,7 +34,7 @@ describe("navigateToProductTargetInjectable", () => {
 
     const navigateToProductTarget = di.inject(navigateToProductTargetInjectable);
 
-    navigateToProductTarget({ id: "component", name: "Component", namespace, targets: [] }, { clusterId });
+    navigateToProductTarget({ id: "component", name: "Component", namespace, clusters: [] }, clusterId);
 
     expect(window.localStorage.getItem(getSelectedProductNavigationNamespaceStorageKey(clusterId))).toBe(namespace);
     expect(sendMessageToChannel).toHaveBeenCalledWith(productNavigationTargetChannel, { clusterId, namespace });
