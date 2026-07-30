@@ -1,0 +1,30 @@
+.editor {
+  font-family: var(--font-monospace);
+  min-height: 240px;
+  width: 100%;
+}
+
+.actions {
+  display: flex;
+  gap: var(--margin);
+  margin-top: var(--margin);
+}
+
+.errorList {
+  color: var(--colorError);
+  margin-top: var(--margin);
+  padding-left: calc(var(--margin) * 2);
+}
+
+.preview {
+  margin-top: calc(var(--margin) * 2);
+}
+
+.previewTree {
+  margin: var(--margin) 0 0;
+  padding-left: calc(var(--margin) * 2);
+}
+
+.hint {
+  margin-bottom: var(--margin);
+}

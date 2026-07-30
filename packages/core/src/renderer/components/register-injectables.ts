@@ -61,6 +61,7 @@ import { registerInjectables as registerNetworkServicesInjectables } from "./net
 import { registerInjectables as registerNodePodMenuInjectables } from "./node-pod-menu/register-injectables";
 import { registerInjectables as registerNodesInjectables } from "./nodes/register-injectables";
 import { registerInjectables as registerPodSecurityPoliciesInjectables } from "./pod-security-policies/register-injectables";
+import { registerInjectables as registerProductNavigationInjectables } from "./product-navigation/register-injectables";
 import { registerInjectables as registerRenderDelayInjectables } from "./render-delay/register-injectables";
 import { registerInjectables as registerStatusBarInjectables } from "./status-bar/register-injectables";
 import { registerInjectables as registerStorageInjectables } from "./storage/register-injectables";
@@ -356,6 +357,11 @@ export function registerInjectables(di: DiContainerForInjection): void {
   }
   try {
     registerPodSecurityPoliciesInjectables(di);
+  } catch (e) {
+    /* Ignore duplicate registration */
+  }
+  try {
+    registerProductNavigationInjectables(di);
   } catch (e) {
     /* Ignore duplicate registration */
   }
